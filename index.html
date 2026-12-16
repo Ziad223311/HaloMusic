@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.youtube.com; style-src 'self'; frame-src https://www.youtube.com https://claude.ai https://chatgpt.com https://web.whatsapp.com https://mail.google.com; img-src https://*.googleusercontent.com https://*.scdn.co https://*.spotifycdn.com https://i.ytimg.com https://*.ggpht.com">
+<title>Halo</title><link rel="stylesheet" href="style.css"></head>
+<body data-source="youtube">
+<div id="bg"></div>
+<header id="topbar">
+ <label id="sourcebox"><i class="dot"></i><select id="source" aria-label="Music source"><option value="youtube">YouTube Music</option><option value="spotify">Spotify</option></select></label>
+ <nav id="mainnav" class="glass pill"><button data-go="queue" data-icon="listen">Listen Now</button><button data-go="browse" data-icon="search">Browse</button><button data-go="playlists" data-icon="note">Playlists</button><button data-go="discography" data-icon="people">Artists</button></nav>
+ <div id="tools">
+  <button id="find" data-icon="search" aria-label="Search"></button><button id="timerbtn" data-icon="alarm" aria-label="Timer"></button>
+  <button id="roombtn" data-icon="room" aria-label="Music room with friends"></button><button id="settings" data-icon="gear" aria-label="Settings"></button>
+  <div id="profile" class="glass pill"><span id="avatar"><img alt=""></span><span id="uname">Not connected</span></div>
+ </div>
+</header>
+<div id="clock" class="glass"><p id="stamp"><span id="today"></span> <span id="weather"></span></p><p id="time"></p></div>
+<main id="stage"></main>
+<div id="video"><div id="yt"></div></div>
+
+<aside id="left" class="glass">
+ <header><div><h2>Widgets</h2><small id="wname"></small></div>
+  <div class="pager"><button id="wprev" data-icon="left" aria-label="Previous widget"></button><span id="dots"></span><button id="wnext" data-icon="right" aria-label="Next widget"></button></div>
+  <span class="wtools"><button id="wreload" data-icon="reload" aria-label="Reload" hidden></button><button id="wpop" data-icon="pop" aria-label="Open in browser" hidden></button></span></header>
+ <div id="wbody">
+  <section id="p-notes" class="page">
+   <div class="card2"><h3>✓ Tasks</h3><ul id="tasks"></ul><input id="newtask" placeholder="＋ Add a task" maxlength="120" aria-label="Add a task"><hr>
+    <div class="qn"><label for="note">✎ Quick note:</label><textarea id="note" rows="2" maxlength="2000"></textarea><button id="noteadd" data-icon="plusc" aria-label="Turn note into a task"></button></div></div>
+   <div class="card2 timer"><h3><span>⏱ Countdown Timer</span><small>Focus Session</small></h3>
+    <input id="tdurin" aria-label="Duration, minutes (editable)"><p id="tleft"></p>
+    <div class="row"><button id="tstart" data-icon="play">Start</button><button id="tpause" data-icon="pause">Pause</button><button id="treset" data-icon="reload">Reset</button></div></div>
+  </section>
+  <section id="p-next" class="page"><h3>Next Up</h3><div id="upnext"></div><div class="pl"><h3>Your Playlists</h3><div id="tiles"></div></div></section>
+ </div>
+</aside>
+
+<aside id="panel" class="glass" data-tab="queue">
+ <label id="searchbox"><span data-icon="search"></span><input id="q" placeholder="Search songs, artists, playlists..." aria-label="Search"></label>
+ <div id="tabs" role="tablist"><button role="tab" data-tab="queue" class="on">Queue</button><button role="tab" data-tab="playlists">Playlists</button><button role="tab" data-tab="discography">Discography</button><button role="tab" data-tab="room" hidden>Room</button></div>
+ <div id="pills"><button data-k="albums">Albums</button><button data-k="songs" class="on">Songs</button><button data-k="singles">Singles</button></div>
+ <div id="lists"></div><div id="results"></div><div id="roompane"></div>
+ <div id="make"><input id="newname" placeholder="+ New playlist" aria-label="New playlist name"><button id="create" data-icon="plus" aria-label="Create playlist"></button></div>
+</aside>
+
+<nav id="dock" class="glass">
+ <div class="grp"><button id="previous" data-icon="previous" aria-label="Previous"></button><button id="toggle" aria-label="Play or pause"></button><button id="next" data-icon="next" aria-label="Next"></button><button id="shuffle" data-icon="shuffle" aria-label="Shuffle"></button><button id="repeat" data-icon="repeat" aria-label="Repeat"></button></div>
+ <div id="mini"><img id="thumb" alt=""><div id="meta"><div class="line"><span class="nm"><b id="title">Nothing playing</b><i> • </i><span id="artist"></span></span><span class="ts"><span id="now">0:00</span> / <span id="total">0:00</span></span></div>
+  <div id="scrub"><canvas id="wave" width="520" height="26"></canvas><input id="seek" type="range" value="0" max="1" aria-label="Seek"></div></div></div>
+ <div class="grp"><span id="output" class="pill">Output</span><span data-icon="volume"></span><input id="volume" type="range" max="100" aria-label="Volume"><button id="full" data-icon="full" aria-label="Full screen"></button><button id="power" data-icon="power" aria-label="Standby"></button></div>
+</nav>
+<section id="settingspop" class="glass" hidden><h3>Settings</h3><label>Weather city<input id="city" placeholder="e.g. Cairo" maxlength="60"></label><button id="signout">Sign out of this source</button></section>
+<p id="toast" role="status"></p>
+<section id="setup" hidden><div class="glass">
+ <h1 class="sp">Connect Spotify</h1><h1 class="yt">Sign in with Google</h1>
+ <p id="setnote" role="status"></p>
+ <p class="yt" id="ytintro">Halo uses your own free Google Cloud project, so your listening stays between you and Google. Setup takes about five minutes (see README).</p>
+ <p class="sp" id="spintro">Create an app at developer.spotify.com/dashboard, add the redirect URI <code>http://127.0.0.1:8888/callback</code>, then paste its Client ID.</p>
+ <div id="creds"><input id="cid" placeholder="Client ID" autocomplete="off" spellcheck="false"><input class="yt" id="secret" type="password" placeholder="Client secret (or paste the whole downloaded JSON above)" autocomplete="off"></div>
+ <button id="connect">Connect</button><button id="changecreds" class="yt" hidden>Use different Google credentials</button>
+</div></section>
+<script src="app.js"></script><script src="lib.js"></script><script src="polish.js"></script><script src="widgets.js"></script><script src="room-ui.js"></script><script src="https://www.youtube.com/iframe_api"></script></body></html>
