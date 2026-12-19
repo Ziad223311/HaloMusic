@@ -2,7 +2,9 @@ const {app,BrowserWindow,ipcMain,shell,safeStorage,session}=require('electron');
 const SITES={claude:'https://claude.ai',chatgpt:'https://chatgpt.com',whatsapp:'https://web.whatsapp.com',gmail:'https://mail.google.com'};
 const PARTITION='persist:halo-widgets';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const yt=require('./yt'),roomApi=require('./room');
+const yt=require('./yt'),ytweb=require('./ytweb'),roomApi=require('./room');
+// Plain Google sign-in by default. If a Google app ID is bundled in config.json, the official API is used instead.
+const ytImpl=()=>require('./config')().googleClientId?yt:ytweb.api;
 const REDIRECT='http://127.0.0.1:8888/callback';
 const SCOPES='user-read-playback-state user-modify-playback-state user-read-recently-played playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public';
 const file=()=>path.join(app.getPath('userData'),'session.bin');
@@ -111,11 +113,16 @@ function handle(name,fn){ipcMain.handle(name,async(e,...a)=>{
 
 app.whenReady().then(()=>{
   load();
-  session.defaultSession.setPermissionRequestHandler((_w,_p,cb)=>cb(false));
+  ytweb.init();
+  session.fromPartition(ytweb.PART).setPermissionRequestHandler((_w,_p,cb)=>cb(false));
   handle('login',id=>login(String(id).trim()||require('./config')().spotifyClientId));
   handle('logout',logout);
   handle('state',state);
-  handle('external',id=>{if(!Object.hasOwn(SITES,id))throw new Error('Unknown site');return shell.openExternal(SITES[id])});
+  handle('external',id=>{
+    const LINKS={gapi:'https://console.cloud.google.com/apis/library/youtube.googleapis.com',gconsent:'https://console.cloud.google.com/apis/credentials/consent',gcreds:'https://console.cloud.google.com/apis/credentials',spdash:'https://developer.spotify.com/dashboard'};
+    const url=Object.hasOwn(SITES,id)?SITES[id]:Object.hasOwn(LINKS,id)?LINKS[id]:null;
+    if(!url)throw new Error('Unknown link');return shell.openExternal(url);
+  });
   handle('room',(a,...v)=>pick(roomApi,a)(...v));
   handle('weather',async city=>{
     const get=async u=>(await fetch(u)).json();
@@ -125,12 +132,12 @@ app.whenReady().then(()=>{
     const c=w.weather_code,sky=c===0?'Clear':c<4?'Cloudy':c<50?'Fog':c<70?'Rain':c<80?'Snow':c<95?'Showers':'Storm';
     return `${Math.round(w.temperature_2m)}° ${sky}`;
   });
-  handle('yt',(a,...v)=>pick(yt,a)(...v));
+  handle('yt',(a,...v)=>pick(ytImpl(),a)(...v));
   handle('spotify',(a,...v)=>pick(spot,a)(...v));
   handle('command',(c,v)=>{if(!Object.hasOwn(commands,c))throw new Error('Unknown command');return commands[c](v)});
   handle('fullscreen',()=>win.setFullScreen(!win.isFullScreen()));
   win=new BrowserWindow({width:1360,height:820,minWidth:1100,minHeight:680,backgroundColor:'#120806',icon:path.join(__dirname,'build','icon.png'),autoHideMenuBar:true,
-    webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,sandbox:true,nodeIntegration:false,webviewTag:true,devTools:!app.isPackaged}});
+    webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,sandbox:true,nodeIntegration:false,webviewTag:true,partition:ytweb.PART,devTools:!app.isPackaged}});
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   // Embedded web apps: separate persistent session, a normal Chrome identity, no access to Halo's code or tokens
   const plat=process.platform==='win32'?'Windows NT 10.0; Win64; x64':process.platform==='darwin'?'Macintosh; Intel Mac OS X 10_15_7':'X11; Linux x86_64';

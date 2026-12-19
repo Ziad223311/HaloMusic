@@ -9,7 +9,7 @@
  <div id="tools">
   <button id="find" data-icon="search" aria-label="Search"></button><button id="timerbtn" data-icon="alarm" aria-label="Timer"></button>
   <button id="roombtn" data-icon="room" aria-label="Music room with friends"></button><button id="settings" data-icon="gear" aria-label="Settings"></button>
-  <div id="profile" class="glass pill"><span id="avatar"><img alt=""></span><span id="uname">Not connected</span></div>
+  <div id="profile" class="glass pill" role="button" tabindex="0" title="Account"><span id="avatar"><img alt=""></span><span id="uname">Sign in</span></div>
  </div>
 </header>
 <div id="clock" class="glass"><p id="stamp"><span id="today"></span> <span id="weather"></span></p><p id="time"></p></div>
@@ -48,11 +48,12 @@
 </nav>
 <section id="settingspop" class="glass" hidden><h3>Settings</h3><label>Weather city<input id="city" placeholder="e.g. Cairo" maxlength="60"></label><button id="signout">Sign out of this source</button></section>
 <p id="toast" role="status"></p>
-<section id="setup" hidden><div class="glass">
+<section id="setup" hidden><div class="glass"><button id="setclose" aria-label="Close">✕</button>
  <h1 class="sp">Connect Spotify</h1><h1 class="yt">Sign in with Google</h1>
  <p id="setnote" role="status"></p>
  <p class="yt" id="ytintro">Halo uses your own free Google Cloud project, so your listening stays between you and Google. Setup takes about five minutes (see README).</p>
  <p class="sp" id="spintro">Create an app at developer.spotify.com/dashboard, add the redirect URI <code>http://127.0.0.1:8888/callback</code>, then paste its Client ID.</p>
+ <ol id="steps"><li class="yt"><button data-l="gapi">1 · Turn on the YouTube Data API</button></li><li class="yt"><button data-l="gconsent">2 · Consent screen: add your Google email as a test user</button></li><li class="yt"><button data-l="gcreds">3 · Create credentials, choose Desktop app, download the JSON</button></li><li class="sp"><button data-l="spdash">Open the Spotify dashboard and create an app</button></li></ol>
  <div id="creds"><input id="cid" placeholder="Client ID" autocomplete="off" spellcheck="false"><input class="yt" id="secret" type="password" placeholder="Client secret (or paste the whole downloaded JSON above)" autocomplete="off"></div>
  <button id="connect">Connect</button><button id="changecreds" class="yt" hidden>Use different Google credentials</button>
 </div></section>

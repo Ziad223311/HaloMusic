@@ -76,7 +76,7 @@ render=function(){
   $('output').textContent='Output: '+(s?.output||(source==='youtube'?'This computer':'—'));
   if(s&&profileFor!==source){profileFor=source;lib('profile').then(p=>{$('uname').textContent=p.name;$('avatar').firstChild.textContent=[...p.name][0]||'';if(p.art)$('avatar').querySelector('img').src=p.art},()=>{profileFor=null})}
   if(id!==lastId){
-    lastId=id;
+    lastId=id;eqIdle=false;
     if(id&&history[0]?.id!==id){history.unshift(s.track);history.length=Math.min(history.length,30)}
     if(!$('q').value&&tab==='queue')showTab('queue');
     if(typeof wi!=='undefined'&&W[wi].id==='next')renderNext();
@@ -96,7 +96,10 @@ $('city').onchange=weather;weather();setInterval(weather,18e5);
 paintRepeat();
 
 // centre-card waveform: decorative, moves while playing
+let eqIdle=false;
 function drawEq(){
+  if(document.hidden)return;
+  if(!s?.playing&&eqIdle)return;eqIdle=!s?.playing;
   const c=cards.get('now')?.querySelector('.eq');if(!c)return;
   const g=c.getContext('2d'),w=c.width,h=c.height,n=64,t=Date.now()/1000;
   let x=[...(s?.track.id||'halo')].reduce((a,ch)=>(a*31+ch.charCodeAt(0))>>>0,11);

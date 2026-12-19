@@ -23,7 +23,7 @@
    "widgets.js",
    "room-ui.js",
    "room.js",
-   "yt.js",
+   "yt.js","ytweb.js",
    "config.js",
    "config.json",
    "index.html",

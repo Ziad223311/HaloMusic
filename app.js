@@ -26,6 +26,7 @@ function render(){
   const c=cards.get('now')||centre(),t=s?.track,{img,b,sp,badge}=c.parts;
   c.style.transform=place(0);c.style.zIndex=10;
   if(t){if(img.src!==t.art)img.src=t.art;b.textContent=t.name;sp.textContent=t.artist}
+  else if(document.body.dataset.auth==='out'){b.textContent='Not signed in';sp.textContent='Press Sign in, top right'}
   else{b.textContent='Nothing playing';sp.textContent='Pick a song from the drawer'}
   badge.textContent=source==='youtube'?'YouTube Music':'Spotify';
   c.onclick=()=>{if(source==='spotify'&&s)send(s.playing?'pause':'play')};
@@ -51,7 +52,8 @@ function render(){
 async function refresh(){
   clearTimeout(timer);
   const r=await backend.state();
-  if(r.error?.startsWith('signed-out')){showSetup(r.error);s=null;render();return}
+  if(r.error?.startsWith('signed-out')){needSignIn(r.error);return}
+  document.body.removeAttribute('data-auth');
   $('setup').hidden=true;
   $('toast').textContent=r.error||'';
   if(!r.error){s=r.data;at=Date.now();render()}
@@ -84,13 +86,24 @@ const DEV={yt:'This copy of Halo has no Google app ID bundled. Add one to config
   sp:'This copy of Halo has no Spotify app ID bundled. Add one to config.json (see README), or paste your own Client ID below. Redirect URI: http://127.0.0.1:8888/callback'};
 const FRIENDLY={yt:'Sign in with your Google account to use your YouTube Music library, playlists and search in Halo.',
   sp:'Connect your Spotify account to control playback and your playlists from Halo. Open Spotify on a device first (controls need Premium).'};
+function needSignIn(err=''){ // quiet: no popup, just a clear Sign in button
+  document.body.dataset.auth='out';s=null;render();
+  $('uname').textContent='Sign in';$('avatar').firstChild.textContent='';
+  $('toast').textContent=String(err).includes('expired')?'Session expired. Press Sign in (top right).':'';
+  if(typeof profileFor!=='undefined')profileFor=null;
+}
+const closeSetup=()=>{$('setup').hidden=true};
+$('setclose').onclick=closeSetup;$('setup').onclick=e=>{if(e.target===$('setup'))closeSetup()};
+$('profile').onclick=()=>{if(document.body.dataset.auth==='out')showSetup()};
+$('profile').onkeydown=e=>{if(e.key==='Enter'&&document.body.dataset.auth==='out')showSetup()};
+for(const b of document.querySelectorAll('#steps button'))b.onclick=()=>halo.external(b.dataset.l);
 async function showSetup(err=''){
   $('setup').hidden=false;
   const why=String(err).split(':')[1],yt=source==='youtube';
   $('setnote').textContent=why==='expired'?'Your session expired. Sign in again to continue.':'';
   const st=(await (yt?halo.yt('status'):halo.spotify('status'))).data||{};
-  const has=yt?!!st.hasClient:!!st.bundled,bundled=!!st.bundled;
-  $('creds').hidden=has;$('changecreds').hidden=!yt||!has||bundled;
+  const web=yt&&!!st.web,has=yt?(web||!!st.hasClient):!!st.bundled,bundled=!!st.bundled||web;
+  $('creds').hidden=has;$('steps').hidden=has;$('changecreds').hidden=!yt||!has||bundled;
   $('ytintro').textContent=bundled||has?FRIENDLY.yt:DEV.yt;$('spintro').textContent=bundled?FRIENDLY.sp:DEV.sp;
   $('cid').placeholder=yt?'Client ID, or paste the whole downloaded JSON':'Client ID';
   $('connect').textContent=yt?'Sign in with Google':'Connect Spotify';
@@ -98,7 +111,7 @@ async function showSetup(err=''){
 $('changecreds').onclick=async()=>{await halo.yt('forgetClient');showSetup()};
 $('connect').onclick=async()=>{
   const b=$('connect'),label=b.textContent;
-  b.disabled=true;b.textContent='Waiting for you…';$('setnote').textContent='Finish signing in in your browser, then come back here.';
+  b.disabled=true;b.textContent='Waiting for you…';$('setnote').textContent='Finish signing in in the window that opened, then come back here.';
   const r=await (source==='youtube'?halo.yt('login',$('cid').value,$('secret').value):halo.login($('cid').value));
   b.disabled=false;b.textContent=label;
   if(r.error){$('setnote').textContent=r.error;return}
@@ -128,5 +141,4 @@ clock();render();setTimeout(refresh);
   let wheel=0;
   st.onwheel=e=>{if(Date.now()-wheel<500)return;wheel=Date.now();send((e.deltaX||e.deltaY)>0?'next':'previous')};
 }
-document.addEventListener('pointermove',e=>{const g=e.target.closest?.('.glass');if(!g)return;const r=g.getBoundingClientRect();g.style.setProperty('--mx',e.clientX-r.left+'px');g.style.setProperty('--my',e.clientY-r.top+'px')});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('panel').classList.remove('open')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('panel').classList.remove('open');closeSetup()}});

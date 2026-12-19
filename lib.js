@@ -1,6 +1,6 @@
 // Library panel, source switch and the YouTube player
 let source='youtube',repeatMode='off',player,queue=[],index=-1,shown=[],open=null,lists=[];
-const unwrap=async p=>{const r=await p;if(r.error){if(String(r.error).startsWith('signed-out'))showSetup(r.error);throw new Error(r.error.startsWith('signed-out')?'Please sign in again.':r.error)}return r.data};
+const unwrap=async p=>{const r=await p;if(r.error){if(String(r.error).startsWith('signed-out')){needSignIn(r.error);throw new Error('Press Sign in (top right) first.')}throw new Error(r.error)}return r.data};
 const say=m=>$('toast').textContent=m;
 window.onYouTubeIframeAPIReady=()=>{player=new YT.Player('yt',{width:'100%',height:'100%',playerVars:{rel:0,playsinline:1,origin:location.origin},events:{
   onStateChange:e=>{if(e.data===0){if(room.id){if(room.st?.host)R('next',room.id)}else if(repeatMode==='one'){player.seekTo(0);player.playVideo()}else if(repeatMode==='all'&&index>=queue.length-1)start(queue,0);else step(1)}refresh()},onError:e=>{say(e.data===153?'YouTube refused the player (error 153). Restart Halo.':'This song cannot be played here. Skipping.');room.id?room.st?.host&&R('next',room.id):step(1)}}})};
@@ -68,6 +68,7 @@ const guard=f=>()=>Promise.resolve(f()).catch(x=>say(x.message));
 let typing,found=new Map();
 const doSearch=async()=>{
   const v=$('q').value.trim();if(v.length<2)return;
+  if(document.body.dataset.auth==='out')return say('Press Sign in (top right) first.');
   if(!found.has(v))found.set(v,await lib('search',v));
   if($('q').value.trim()!==v)return;
   open=null;$('panel').dataset.tab='search';$('tabs').querySelector('.on')?.classList.remove('on');songs(found.get(v));

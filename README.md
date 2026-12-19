@@ -20,14 +20,13 @@ Needs: Node.js (LTS) and Spotify Premium.
 Installer for your OS: npm run dist (output in dist/).
 Friends: add their emails under User Management in the dashboard (5 users max).
 
-## YouTube Music: Google sign-in setup (once, about 5 minutes)
-Halo signs in through your normal browser, so Google's own login page, passkeys and 2-step verification all work. Nothing is sent anywhere except Google.
-1. console.cloud.google.com: create a project, then APIs & Services > Library > enable **YouTube Data API v3**.
-2. OAuth consent screen: User type **External**. Add your Google account under **Test users**.
-3. Credentials > Create credentials > OAuth client ID > Application type **Desktop app**. Download the JSON.
-4. In Halo choose YouTube Music, paste the JSON (or the ID and secret), and press **Sign in with Google**. Google shows "unverified app": choose Advanced, then continue. This is normal for your own project.
-5. **Important:** while the consent screen is in *Testing*, Google ends the sign-in every 7 days. To stop that, open OAuth consent screen > **Publish app** (it stays private to you; you can keep the unverified warning). If a session does expire, Halo asks you to sign in again with one click and remembers your credentials.
-Limits: Google allows about 100 searches a day on the free quota. Songs that YouTube does not allow to be embedded are hidden automatically. The embedded player is not signed in to Google, so YouTube Premium's ad-free playback does not apply and ads may play.
+## YouTube Music sign-in
+Press **Sign in with Google**. A normal Google login window opens (passkeys and 2-step verification work); when it finishes, your playlists and search appear. No keys, no setup.
+This uses YouTube Music the same way its website does, with your own signed-in session. It is unofficial, so YouTube can change things and break it, and it is outside YouTube's terms for apps. If Google refuses to sign in inside Halo ("this browser or app may not be secure"), use the official route below.
+Because your session is used, YouTube Premium (no ads, full catalog) can apply to playback.
+
+### Optional: the official route (needs a Google Cloud project)
+Put `googleClientId` and `googleClientSecret` in `config.json` and Halo uses Google's official YouTube API instead. Steps: enable YouTube Data API v3 in Google Cloud, create an OAuth client of type Desktop app, add your friends as Test users, and Publish the app to avoid 7-day sign-outs. Limits: about 100 searches a day, and ads in the embedded player.
 
 ## Music rooms (YouTube Music only)
 1. Free project at supabase.com. Authentication > Providers: turn on Anonymous sign-ins.
