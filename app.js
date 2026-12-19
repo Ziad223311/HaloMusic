@@ -111,7 +111,7 @@ async function showSetup(err=''){
 $('changecreds').onclick=async()=>{await halo.yt('forgetClient');showSetup()};
 $('connect').onclick=async()=>{
   const b=$('connect'),label=b.textContent;
-  b.disabled=true;b.textContent='Waiting for you…';$('setnote').textContent='Finish signing in in the window that opened, then come back here.';
+  b.disabled=true;b.textContent='Waiting for you…';$('setnote').textContent='Finish signing in in the browser window that opened, then come back here.';
   const r=await (source==='youtube'?halo.yt('login',$('cid').value,$('secret').value):halo.login($('cid').value));
   b.disabled=false;b.textContent=label;
   if(r.error){$('setnote').textContent=r.error;return}
@@ -123,7 +123,9 @@ document.addEventListener('keydown',e=>{
   if(e.code==='ArrowRight')send('next');
   if(e.code==='ArrowLeft')send('previous');
 });
-clock();render();setTimeout(refresh);
+clock();render();
+// start polling only once every script (lib.js defines `backend`) has run, otherwise the first call can throw and polling never starts
+document.addEventListener('DOMContentLoaded',()=>refresh());
 
 { // drag the carousel: follows the pointer 1:1, flick or pull far enough to change track
   const st=$('stage');let x0=null,t0=0;

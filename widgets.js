@@ -14,7 +14,7 @@ function showW(i){
     $('wbody').append(v);pages[w.id]=v;
   }
   for(const [id,p] of Object.entries(pages))p.classList.toggle('on',id===w.id);
-  $('wname').textContent=w.name;
+  $('wname').textContent=$('wname').title=w.name;
   $('left').dataset.w=w.id;
   [...$('dots').children].forEach((d,j)=>d.classList.toggle('on',j===wi));
   $('wreload').hidden=$('wpop').hidden=!w.url;
@@ -82,3 +82,44 @@ function renderNext(){
   }));
 }
 drawTasks();drawT();showW(wi);
+
+// Expandable panel: click the handle on its edge to widen or restore it, drag to pick any width.
+// Needs room for the music drawer on the right, so the width is capped (the CSS max-width does the same on resize).
+{
+  const L=$('left'),g=$('lgrip');
+  let lw=store.get('lw',null);
+  const minW=()=>$('panel').offsetWidth,maxW=()=>innerWidth-$('panel').offsetWidth-60;
+  function apply(w,save=true){
+    lw=w?Math.round(Math.min(maxW(),Math.max(minW(),w))):null;
+    lw&&lw<=minW()+24&&(lw=null);
+    lw?L.style.setProperty('--lw',lw+'px'):L.style.removeProperty('--lw');
+    if(save)store.set('lw',lw);
+  }
+  function paint(){
+    const open=!!lw;
+    L.classList.toggle('big',open);
+    g.innerHTML=svg(icon[open?'left':'right']);
+    g.setAttribute('aria-label',open?'Shrink widgets':'Expand widgets');
+    g.title=open?'Shrink widgets (drag to resize)':'Expand widgets (drag to resize)';
+    g.setAttribute('aria-expanded',open);
+  }
+  const toggle=()=>{apply(lw?null:Math.max(560,innerWidth*.5));paint()};
+  let x0=null,w0=0,moved=false;
+  g.onpointerdown=e=>{x0=e.clientX;w0=L.offsetWidth;moved=false;g.setPointerCapture(e.pointerId)};
+  g.onpointermove=e=>{
+    if(x0===null)return;
+    if(!moved&&Math.abs(e.clientX-x0)>4){moved=true;L.classList.add('sizing')}
+    if(moved)apply(w0+e.clientX-x0,false);
+  };
+  g.onpointerup=g.onpointercancel=e=>{
+    if(x0===null)return;x0=null;L.classList.remove('sizing');
+    if(moved){store.set('lw',lw);paint()}else if(e.type==='pointerup')toggle();
+  };
+  g.onkeydown=e=>{ // keyboard: Enter/Space toggles, arrows resize
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();apply(L.offsetWidth+(e.key==='ArrowRight'?40:-40));paint()}
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}
+  };
+  if(lw)apply(lw,false);
+  paint();
+  addEventListener('resize',paint);
+}

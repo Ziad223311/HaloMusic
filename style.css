@@ -55,12 +55,16 @@ body[data-source=spotify] #video{display:none}
 body[data-source=spotify] .yt,body[data-source=youtube] .sp{display:none}
 /* side panels */
 #left,#panel{position:fixed;top:80px;bottom:106px;width:var(--side);border-radius:26px;padding:16px;display:flex;flex-direction:column;gap:12px;z-index:4}
-#left{left:20px}#panel{right:20px}
-#left>header{display:flex;align-items:center;gap:6px;flex:none;transition:opacity var(--med)}#left>header>div:first-child{flex:1;min-width:0}
-#left h2{font-size:14px;font-weight:600}#wname{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+#left{left:20px;width:var(--lw,var(--side));max-width:calc(100vw - var(--side) - 60px);transition:width .38s var(--ease)}#left.sizing{transition:none}#panel{right:20px}
+/* two fixed rows: [title, tools] over [widget name, pager]; every button keeps its slot for every widget */
+#left>header{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h t" "n p";align-items:center;column-gap:4px;flex:none}
+#left>header>div:first-child{display:contents}#left h2{grid-area:h}#wname{grid-area:n;min-width:0}.pager{grid-area:p;justify-self:end}.wtools{grid-area:t;justify-self:end}
+#left h2{font-size:14px;font-weight:600}#wname{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
 h3{font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.pager{display:flex;align-items:center}.pager button,.wtools button{min-width:26px;height:26px;color:var(--dim)}#dots{display:flex;gap:1px}
-#dots button{min-width:11px;width:11px;height:20px;padding:0}#dots button::after{content:"";width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.3);transition:all var(--med) var(--spring)}#dots button.on::after{background:#fff}
+.pager{display:flex;align-items:center;flex:none}.pager button,.wtools button{min-width:24px;height:26px;color:var(--dim)}#dots{display:flex;gap:1px}
+/* reload / open-in-browser keep their slot even when hidden, so the pager never shifts */
+.wtools{display:flex;flex:none;width:48px;justify-content:flex-end}.wtools button[hidden]{display:inline-flex!important;visibility:hidden}
+#dots button{min-width:10px;width:10px;height:20px;padding:0}#dots button::after{content:"";width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.3);transition:all var(--med) var(--spring)}#dots button.on::after{background:#fff}
 #wbody{position:relative;flex:1;min-height:0}
 .page{position:absolute;inset:0;overflow-y:auto;visibility:hidden;opacity:0;translate:14px 0;transition:opacity var(--med),translate var(--slow) var(--spring),visibility var(--med);display:flex;flex-direction:column;gap:12px;scrollbar-width:none}
 .page.on{visibility:visible;opacity:1;translate:0}
@@ -80,8 +84,6 @@ webview.page{display:flex;border-radius:16px;overflow:hidden;background:#111}
 .timer>input,#tleft{display:block;width:100%;text-align:center;font-family:inherit;font-weight:600;font-size:clamp(30px,5.3vh,42px);line-height:1.08;font-variant-numeric:tabular-nums;color:#ffe9cc;text-shadow:0 0 22px rgba(255,180,94,.6),0 0 4px rgba(255,220,170,.5)}
 #tdurin{background:none;border:0;padding:0;margin-top:6px;border-radius:8px}#tleft{margin-bottom:8px}
 .row{display:flex;gap:6px;justify-content:center}.row button{height:30px;min-width:0;padding:0 11px;font-size:12px;background:rgba(255,255,255,.07);border:1px solid var(--edge)}.row button:disabled{opacity:.4}.row svg{width:13px;height:13px}
-#left[data-w=next]>header{position:absolute;top:6px;right:10px;opacity:0;z-index:2;background:rgba(20,22,27,.8);border-radius:20px;padding:0 6px}
-#left[data-w=next]:hover>header,#left[data-w=next]>header:focus-within{opacity:1}#left[data-w=next] h2,#left[data-w=next] #wname{display:none}
 #p-next{gap:0}#p-next>h3{margin-bottom:10px}#upnext{flex:1;min-height:0;overflow:hidden}
 .pl{flex:none;border-top:1px solid rgba(255,255,255,.1);padding-top:12px;margin:0 -16px -16px;padding:12px 16px 16px;background:rgba(0,0,0,.14)}
 #tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
@@ -129,7 +131,7 @@ body.playing .eqi s{animation-play-state:running}.eqi s:nth-child(2){animation-d
 #seek{position:absolute;inset:0;width:100%;height:20px;margin:0;padding:0;border:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer}
 #seek::-webkit-slider-runnable-track{background:transparent;height:20px}
 #seek::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;margin-top:4.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
-#output{padding:7px 14px;font-size:12px;background:rgba(255,255,255,.07);border:1px solid var(--edge);border-radius:50px;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:6px}
+#output{padding:7px 14px;font-size:12px;background:rgba(255,255,255,.07);border:1px solid var(--edge);border-radius:50px;width:176px;flex:none;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:6px}
 input[type=range]#volume{width:80px;padding:0;border:0;background:none;accent-color:#fff;height:4px}
 /* popovers, toast, setup, standby */
 #settingspop{position:fixed;top:66px;right:20px;width:260px;padding:16px;border-radius:20px;display:grid;gap:12px;z-index:30;animation:fade var(--med)}
@@ -147,3 +149,10 @@ body>*{transition:opacity var(--slow)}body.standby>*:not(#bg):not(#clock){opacit
 #profile{cursor:default}body[data-auth=out] #profile{background:var(--amber);color:#1a1d22;border-color:transparent;cursor:pointer}body[data-auth=out] #profile #avatar{background:rgba(0,0,0,.2)}
 @media(max-width:1250px){#mainnav button{padding:0 10px}#mainnav button svg{display:none}#profile{max-width:120px}#tools>button{min-width:34px}#tools{gap:2px}}
 #tiles button{overflow:hidden}#tiles button{word-break:break-word}
+
+/* edge handle: click to expand or collapse the widgets panel, drag to resize */
+#lgrip{position:absolute;right:-12px;top:50%;translate:0 -50%;width:24px;min-width:24px;height:64px;border-radius:12px;z-index:6;color:var(--dim);cursor:ew-resize;touch-action:none;background:rgba(36,40,48,.92);border:1px solid var(--edge);box-shadow:0 6px 18px rgba(0,0,0,.4)}
+#lgrip:active{transform:none}#lgrip svg{width:16px;height:16px}
+#left.sizing #wbody{pointer-events:none}
+#left.big{background:linear-gradient(rgba(30,34,41,.94),rgba(20,23,28,.96))}
+@media(hover:hover){#lgrip:hover{background:rgba(66,72,84,.95);color:#fff}}

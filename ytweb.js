@@ -1,7 +1,7 @@
 // YouTube Music with a plain Google sign-in window. No keys, no Google Cloud project.
 // Unofficial: it talks to YouTube Music the same way its website does, using your own signed-in session.
 const {BrowserWindow,session}=require('electron');
-const crypto=require('crypto');
+const crypto=require('crypto'),fs=require('fs'),os=require('os'),path=require('path'),{spawn}=require('child_process');
 const PART='persist:halo-ytm',ORIGIN='https://music.youtube.com';
 const ses=()=>session.fromPartition(PART);
 let expired=false;
@@ -60,7 +60,91 @@ async function search(q,params=SONGS){
 }
 const ok=async p=>{const j=await p;if(j?.status&&j.status!=='STATUS_SUCCEEDED')throw new Error('YouTube Music refused that change.');return j};
 
-async function login(){
+// ---- Sign in ----------------------------------------------------------------------------------
+// Google refuses to sign in inside embedded browsers ("This browser or app may not be secure"), and no
+// user-agent trick fixes that for good. So Halo signs you in with a real browser you already have
+// (Chrome, Edge, Brave, Opera): a throwaway profile opens, you sign in normally (passkeys and 2-step
+// verification work), and Halo copies that Google/YouTube session across. The profile is deleted afterwards.
+const AUTH_URL='https://accounts.google.com/ServiceLogin?service=youtube&hl=en&continue='+encodeURIComponent(ORIGIN+'/');
+function browsers(){
+  const e=process.env,found=[];
+  if(process.platform==='win32'){
+    const bases=[e.ProgramFiles,e['ProgramFiles(x86)'],e.LOCALAPPDATA].filter(Boolean);
+    for(const rel of ['Google\\Chrome\\Application\\chrome.exe','Microsoft\\Edge\\Application\\msedge.exe','BraveSoftware\\Brave-Browser\\Application\\brave.exe','Vivaldi\\Application\\vivaldi.exe','Programs\\Opera\\opera.exe','Programs\\Opera GX\\opera.exe'])
+      for(const b of bases)found.push(path.join(b,rel));
+  }else if(process.platform==='darwin'){
+    for(const n of ['Google Chrome','Microsoft Edge','Brave Browser','Vivaldi','Opera'])found.push(`/Applications/${n}.app/Contents/MacOS/${n}`);
+  }else{
+    for(const n of ['google-chrome','google-chrome-stable','microsoft-edge','brave-browser','chromium','chromium-browser'])found.push('/usr/bin/'+n);
+    found.push('/snap/bin/chromium');
+  }
+  return found.filter(f=>{try{return fs.statSync(f).isFile()}catch{return false}});
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// Minimal DevTools-protocol client (Node's built-in WebSocket), just enough to read cookies.
+async function connect(port){
+  const v=await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+  const ws=new WebSocket(v.webSocketDebuggerUrl),waits=new Map();let n=0;
+  await new Promise((ok,no)=>{ws.onopen=ok;ws.onerror=()=>no(new Error('Could not talk to the browser.'))});
+  ws.onmessage=m=>{const j=JSON.parse(m.data),w=waits.get(j.id);if(w){waits.delete(j.id);w(j)}};
+  return {call:(method,params={})=>new Promise((ok,no)=>{const id=++n;waits.set(id,j=>j.error?no(new Error(j.error.message)):ok(j.result));ws.send(JSON.stringify({id,method,params}))}),close:()=>{try{ws.close()}catch{}}};
+}
+const SAME={Strict:'strict',Lax:'lax',None:'no_restriction'};
+const isGoogle=c=>/(^|\.)(google|youtube)\./.test(c.domain);
+const isSession=c=>c.name==='SAPISID'&&/youtube\.com$/.test(c.domain);
+async function importCookies(list){
+  const now=Math.floor(Date.now()/1000);let n=0;
+  for(const c of list.filter(isGoogle)){
+    const host=c.domain.replace(/^\./,'');
+    try{
+      await ses().cookies.set({url:`https://${host}${c.path||'/'}`,name:c.name,value:c.value,
+        domain:c.name.startsWith('__Host-')?undefined:c.domain,path:c.path||'/',secure:!!c.secure,httpOnly:!!c.httpOnly,
+        expirationDate:c.expires>0?c.expires:now+14*86400, // keep browser-session cookies for two weeks
+        sameSite:SAME[c.sameSite]||'unspecified'});n++;
+    }catch{}
+  }
+  await ses().cookies.flushStore();return n;
+}
+async function wipe(dir){for(let i=0;i<6;i++){try{fs.rmSync(dir,{recursive:true,force:true});return}catch{await sleep(1000)}}}
+async function loginBrowser(exe){
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'halo-signin-'));
+  const child=spawn(exe,[`--user-data-dir=${dir}`,'--remote-debugging-port=0','--no-first-run','--no-default-browser-check','--disable-sync','--window-size=540,780',AUTH_URL],{stdio:'ignore'});
+  let exited=false,spawnErr=null;
+  child.on('exit',()=>{exited=true;wipe(dir)});child.on('error',e=>{spawnErr=e;exited=true;wipe(dir)});
+  const fail=(m,retry)=>Object.assign(new Error(m),{retry});
+  let cdp;
+  try{
+    // the browser writes its random debugging port to a file in the profile
+    let port=0;
+    for(let i=0;i<40&&!port&&!exited;i++){
+      try{port=+fs.readFileSync(path.join(dir,'DevToolsActivePort'),'utf8').split('\n')[0]}catch{}
+      if(!port)await sleep(500);
+    }
+    if(!port)throw fail(spawnErr?'Could not start the browser.':'The browser did not start in time.',true);
+    cdp=await connect(port);
+    const deadline=Date.now()+5*60*1000;
+    for(;;){
+      if(exited)throw fail('The sign-in window was closed before finishing.',false);
+      if(Date.now()>deadline)throw fail('Sign-in timed out. Press Sign in to try again.',false);
+      let cookies=[];try{cookies=(await cdp.call('Storage.getCookies')).cookies||[]}catch{}
+      if(cookies.some(isSession)){
+        await sleep(1500); // let the remaining session cookies arrive
+        cookies=(await cdp.call('Storage.getCookies')).cookies||[];
+        await importCookies(cookies);
+        if(!await sapisid())throw fail('Signed in, but Halo could not copy the session. Try again.',false);
+        expired=false;
+        cdp.call('Browser.close').catch(()=>{});
+        return true;
+      }
+      await sleep(1500);
+    }
+  }finally{
+    cdp?.close();
+    if(!exited){await sleep(800);try{child.kill()}catch{}}
+  }
+}
+// Last resort when no suitable browser is installed: Google usually refuses, and we say so plainly.
+function loginWindow(){
   const w=BrowserWindow.getAllWindows()[0];
   return new Promise((resolve,reject)=>{
     let done=false;
@@ -68,16 +152,28 @@ async function login(){
       webPreferences:{partition:PART,sandbox:true,contextIsolation:true,nodeIntegration:false}});
     const check=async()=>{
       if(done||win.isDestroyed())return;
-      let host='';try{host=new URL(win.webContents.getURL()).hostname}catch{}
-      if(host==='music.youtube.com'&&await sapisid()){done=true;expired=false;win.close();resolve(true)}
+      let u;try{u=new URL(win.webContents.getURL())}catch{return}
+      if(/signin\/rejected|deniedsignin/.test(u.pathname)){done=true;win.close();return reject(new Error('Google would not sign in inside Halo. Install Chrome, Edge or Brave and press Sign in again.'))}
+      if(u.hostname==='music.youtube.com'&&await sapisid()){done=true;expired=false;win.close();resolve(true)}
     };
     const timer=setInterval(check,1500);
     win.webContents.on('did-navigate',check);win.webContents.on('did-navigate-in-page',check);
     win.webContents.on('will-navigate',(e,url)=>{if(!/^https:\/\//.test(url))e.preventDefault()});
     win.webContents.setWindowOpenHandler(({url})=>{if(/^https:\/\//.test(url))win.loadURL(url);return {action:'deny'}});
     win.on('closed',()=>{clearInterval(timer);if(!done)reject(new Error('The sign-in window was closed before finishing.'))});
-    win.loadURL('https://accounts.google.com/ServiceLogin?service=youtube&hl=en&continue='+encodeURIComponent(ORIGIN+'/'));
+    win.loadURL(AUTH_URL);
   });
+}
+let signing=false;
+async function login(){
+  if(signing)throw new Error('Sign-in is already open. Finish it in the browser window.');
+  signing=true;
+  try{
+    for(const exe of browsers()){
+      try{return await loginBrowser(exe)}catch(e){if(!e.retry)throw e}
+    }
+    return await loginWindow();
+  }finally{signing=false}
 }
 async function logout(){
   expired=false;

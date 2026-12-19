@@ -21,9 +21,10 @@ Installer for your OS: npm run dist (output in dist/).
 Friends: add their emails under User Management in the dashboard (5 users max).
 
 ## YouTube Music sign-in
-Press **Sign in with Google**. A normal Google login window opens (passkeys and 2-step verification work); when it finishes, your playlists and search appear. No keys, no setup.
-This uses YouTube Music the same way its website does, with your own signed-in session. It is unofficial, so YouTube can change things and break it, and it is outside YouTube's terms for apps. If Google refuses to sign in inside Halo ("this browser or app may not be secure"), use the official route below.
-Because your session is used, YouTube Premium (no ads, full catalog) can apply to playback.
+Press **Sign in with Google**. Halo opens a private window of a browser you already have installed (Chrome, Edge, Brave, Vivaldi or Opera), because Google refuses to sign in inside embedded apps. Sign in there as usual (passkeys and 2-step verification work); Halo then copies the session across, closes that window and deletes its temporary profile. Your playlists and search appear. No keys, no setup.
+While you sign in, the browser's debugging port is open on your own computer only (127.0.0.1, random port), and only for that window.
+If you are signed out again after a few minutes or days, press Sign in once more. If it keeps happening, or you have none of those browsers, use the official route below.
+This uses YouTube Music the same way its website does, with your own signed-in session. It is unofficial, so YouTube can change things and break it, and it is outside YouTube's terms for apps. Because your session is used, YouTube Premium (no ads, full catalog) can apply to playback.
 
 ### Optional: the official route (needs a Google Cloud project)
 Put `googleClientId` and `googleClientSecret` in `config.json` and Halo uses Google's official YouTube API instead. Steps: enable YouTube Data API v3 in Google Cloud, create an OAuth client of type Desktop app, add your friends as Test users, and Publish the app to avoid 7-day sign-outs. Limits: about 100 searches a day, and ads in the embedded player.
@@ -37,7 +38,7 @@ Search from any song row with the ♪+ button, or "Add all" from a playlist. Mem
 Every friend needs their own Halo with the same URL and key.
 
 ## Widgets panel (left)
-Notes & Tasks, Next Up, and live Claude, ChatGPT, WhatsApp Web and Gmail. Each web app opens the first time you visit it, then stays loaded. They share one saved session in a separate store, so you stay signed in. They cannot reach Halo's Spotify/YouTube tokens.
+Notes & Tasks, Next Up, and live Claude, ChatGPT, WhatsApp Web and Gmail. Click the small handle on the panel's right edge to expand it (click again to shrink), or drag the handle to any width; Left/Right arrow keys resize it too. Halo remembers the size. Each web app opens the first time you visit it, then stays loaded. They share one saved session in a separate store, so you stay signed in. They cannot reach Halo's Spotify/YouTube tokens.
 Some sites block sign-in inside embedded apps (Google often shows "this browser may not be secure"). The ↗ button opens the site in your normal browser.
 
 ## Build the .exe (Windows)
